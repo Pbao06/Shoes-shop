@@ -79,7 +79,7 @@ export default function AdminBrandsPage() {
             Manage your product brands.
           </p>
         </div>
-        <BrandFormTrigger />
+<BrandFormTrigger refetch={refetch} />
       </div>
 
       <div className="border border-[#1a1714]/10 bg-[#fcfbf8]">
@@ -144,7 +144,7 @@ export default function AdminBrandsPage() {
                     </td>
                     <td className="px-4 py-4 md:px-8">
                       <div className="flex items-center gap-1">
-                        <BrandFormTrigger brand={brand} />
+                        <BrandFormTrigger brand={brand} refetch={refetch} />
                         <button
                           type="button"
                           data-testid={`delete-brand-button-${brand.id}`}
@@ -184,7 +184,7 @@ export default function AdminBrandsPage() {
   );
 }
 
-function BrandFormTrigger({ brand }: { brand?: AdminBrand }) {
+function BrandFormTrigger({ brand, refetch }: { brand?: AdminBrand; refetch: () => void }) {
   const [isOpen, setIsOpen] = useState(false);
   const { showToast } = useToast();
 
@@ -218,6 +218,7 @@ function BrandFormTrigger({ brand }: { brand?: AdminBrand }) {
         brand={brand}
         onSuccess={() => {
           setIsOpen(false);
+          refetch();
           showToast(brand ? 'Brand updated successfully' : 'Brand created successfully');
         }}
       />

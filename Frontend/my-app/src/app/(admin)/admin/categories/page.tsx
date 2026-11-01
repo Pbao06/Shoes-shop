@@ -107,7 +107,7 @@ return (
             Organize your products with categories.
           </p>
         </div>
-        <CategoryFormTrigger />
+<CategoryFormTrigger refetch={refetch} />
       </div>
 
       <div className="border border-[#1a1714]/10 bg-[#fcfbf8]">
@@ -176,7 +176,7 @@ return (
                     </td>
                     <td className="px-4 py-4 md:px-8">
                       <div className="flex items-center gap-1">
-                        <CategoryFormTrigger category={category} />
+                        <CategoryFormTrigger category={category} refetch={refetch} />
                         <button
                           type="button"
                           data-testid={`delete-category-button-${category.id}`}
@@ -216,7 +216,7 @@ return (
   );
 }
 
-function CategoryFormTrigger({ category }: { category?: AdminCategory }) {
+function CategoryFormTrigger({ category, refetch }: { category?: AdminCategory; refetch: () => void }) {
   const [isOpen, setIsOpen] = useState(false);
   const { showToast } = useToast();
   const isEditing = Boolean(category);
@@ -251,6 +251,7 @@ function CategoryFormTrigger({ category }: { category?: AdminCategory }) {
         category={category}
         onSuccess={() => {
           setIsOpen(false);
+          refetch();
           showToast(category ? 'Category updated successfully' : 'Category created successfully');
         }}
       />
