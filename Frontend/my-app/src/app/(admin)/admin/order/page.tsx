@@ -53,9 +53,9 @@ export default function AdminOrdersPage() {
     Cancelled: 'bg-[#b23a48]/10 text-[#b23a48]',
   };
 
-  if (loading) {
+if (loading) {
     return (
-      <div className="px-6 py-10 md:px-12 md:py-16">
+      <div data-testid="admin-orders-loading" className="px-6 py-10 md:px-12 md:py-16">
         <div className="mb-10">
           <div className="h-8 w-32 bg-[#1a1714]/10" />
           <div className="mt-2 h-3 w-64 bg-[#1a1714]/10" />
@@ -66,18 +66,19 @@ export default function AdminOrdersPage() {
               <div key={index} className="h-16 w-full border-b border-[#1a1714]/10 bg-[#1a1714]/[0.02] animate-pulse" />
             ))}
           </div>
-        </div>
       </div>
-    );
-  }
+    </div>
+  );
+}
 
   if (error) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 py-16">
+      <div data-testid="admin-orders-error" className="flex min-h-[60vh] flex-col items-center justify-center px-6 py-16">
         <p className="font-serif text-2xl text-[#1a1714]">Failed to load orders</p>
         <p className="mt-2 text-[13px] tracking-[0.02em] text-[#1a1714]/60">{error}</p>
         <button
           type="button"
+          data-testid="orders-retry"
           onClick={refetch}
           className="mt-8 flex items-center gap-2 border border-[#1a1714]/10 px-6 py-3 text-[11px] font-medium uppercase tracking-[0.18em] text-[#1a1714] transition-colors hover:border-[#1a1714] hover:text-[#1a1714]"
         >
@@ -89,9 +90,9 @@ export default function AdminOrdersPage() {
   }
 
   return (
-    <div className="px-6 py-10 md:px-12 md:py-16">
+    <div data-testid="admin-orders-page" className="px-6 py-10 md:px-12 md:py-16">
       <div className="mb-10">
-        <h1 className="font-serif text-3xl tracking-[-0.03em] md:text-4xl">Orders</h1>
+        <h1 data-testid="orders-title" className="font-serif text-3xl tracking-[-0.03em] md:text-4xl">Orders</h1>
         <p className="mt-2 text-[13px] tracking-[0.02em] text-[#1a1714]/60">
           View and manage customer orders.
         </p>
@@ -110,6 +111,7 @@ export default function AdminOrdersPage() {
               <div className="relative">
                 <Search strokeWidth={1.4} className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#1a1714]/50" />
                 <input
+                  data-testid="orders-search-input"
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -119,6 +121,7 @@ export default function AdminOrdersPage() {
               </div>
               <div className="relative">
                 <select
+                  data-testid="orders-status-filter"
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
                   className="w-full appearance-none border border-[#1a1714]/10 bg-[#fcfbf8] py-2.5 pl-4 pr-9 text-[13px] outline-none transition-colors focus:border-[#1a1714] sm:w-40"
@@ -137,7 +140,7 @@ export default function AdminOrdersPage() {
         </div>
 
         {filteredOrders.length === 0 ? (
-          <div className="px-6 py-20 text-center md:px-8">
+          <div data-testid="orders-empty" className="px-6 py-20 text-center md:px-8">
             <ShoppingBag strokeWidth={1.4} className="mx-auto h-8 w-8 text-[#1a1714]/30" />
             <p className="mt-4 text-[13px] tracking-[0.02em] text-[#1a1714]/60">
               {searchQuery || statusFilter ? 'No orders match your filters.' : 'No orders yet.'}
@@ -145,7 +148,7 @@ export default function AdminOrdersPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-[13px]">
+            <table data-testid="orders-table" className="w-full text-left text-[13px]">
               <thead>
                 <tr className="border-b border-[#1a1714]/10 text-[11px] uppercase tracking-[0.16em] text-[#1a1714]/60">
                   <th className="px-6 py-4 font-medium md:px-8">Order</th>
@@ -159,37 +162,40 @@ export default function AdminOrdersPage() {
               </thead>
               <tbody className="divide-y divide-[#1a1714]/10">
                 {filteredOrders.map((order) => (
-                  <tr key={order.id} className="transition-colors hover:bg-[#1a1714]/[0.02]">
+                  <tr key={order.id} data-testid={`order-row-${order.id}`} className="transition-colors hover:bg-[#1a1714]/[0.02]">
                     <td className="px-6 py-4 md:px-8">
-                      <p className="font-medium text-[#1a1714]">#{order.orderNumber}</p>
+                      <p data-testid={`order-number-${order.id}`} className="font-medium text-[#1a1714]">#{order.orderNumber}</p>
                     </td>
                     <td className="px-4 py-4">
-                      <p className="text-[#1a1714]/80">{order.customerName}</p>
-                      <p className="mt-0.5 text-[11px] text-[#1a1714]/50">{order.customerEmail}</p>
+                      <p data-testid={`order-customer-name-${order.id}`} className="text-[#1a1714]/80">{order.customerName}</p>
+                      <p data-testid={`order-customer-email-${order.id}`} className="mt-0.5 text-[11px] text-[#1a1714]/50">{order.customerEmail}</p>
                     </td>
                     <td className="px-4 py-4 text-right">
-                      <span className="font-medium text-[#1a1714]">${order.totalAmount.toFixed(2)}</span>
+                      <span data-testid={`order-total-${order.id}`} className="font-medium text-[#1a1714]">${order.totalAmount.toFixed(2)}</span>
                     </td>
                     <td className="px-4 py-4">
-                      <span className={`inline-block px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] ${paymentStatusStyles[order.paymentStatus] ?? 'bg-[#1a1714]/10 text-[#1a1714]'}`}>
+                      <span data-testid={`order-payment-status-${order.id}`} className={`inline-block px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] ${paymentStatusStyles[order.paymentStatus] ?? 'bg-[#1a1714]/10 text-[#1a1714]'}`}>
                         {order.paymentStatus}
                       </span>
                     </td>
                     <td className="px-4 py-4">
-                      <span className={`inline-block px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] ${orderStatusStyles[order.status] ?? 'bg-[#1a1714]/10 text-[#1a1714]'}`}>
+                      <span data-testid={`order-status-badge-${order.id}`} className={`inline-block px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] ${orderStatusStyles[order.status] ?? 'bg-[#1a1714]/10 text-[#1a1714]'}`}>
                         {order.status}
                       </span>
                     </td>
                     <td className="px-4 py-4 text-[#1a1714]/70">
-                      {new Date(order.createdAt).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
+                      <span data-testid={`order-created-at-${order.id}`}>
+                        {new Date(order.createdAt).toLocaleDateString('en-US', {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
+                      </span>
                     </td>
                     <td className="px-4 py-4 md:px-8">
                       <Link
                         href={`/admin/order/${order.id}`}
+                        data-testid={`view-order-button-${order.id}`}
                         className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-[0.14em] text-[#1a1714]/70 transition-colors hover:text-[#1a1714]"
                       >
                         <Eye strokeWidth={1.4} className="h-3.5 w-3.5" />

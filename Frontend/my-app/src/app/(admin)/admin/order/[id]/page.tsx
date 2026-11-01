@@ -66,7 +66,7 @@ export default function AdminOrderDetailPage() {
 
   if (loading) {
     return (
-      <div className="px-6 py-10 md:px-12 md:py-16">
+      <div data-testid="admin-order-detail-loading" className="px-6 py-10 md:px-12 md:py-16">
         <div className="mb-10">
           <div className="h-8 w-48 bg-[#1a1714]/10" />
           <div className="mt-2 h-3 w-64 bg-[#1a1714]/10" />
@@ -82,11 +82,12 @@ export default function AdminOrderDetailPage() {
 
   if (error || !order) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 py-16">
+      <div data-testid="admin-order-detail-error" className="flex min-h-[60vh] flex-col items-center justify-center px-6 py-16">
         <p className="font-serif text-2xl text-[#1a1714]">{error ? 'Error loading order' : 'Order not found'}</p>
         {error && <p className="mt-2 text-[13px] tracking-[0.02em] text-[#1a1714]/60">{error}</p>}
         <Link
           href="/admin/order"
+          data-testid="back-to-orders-link"
           className="mt-8 inline-flex items-center gap-2 border border-[#1a1714]/10 px-6 py-3 text-[11px] font-medium uppercase tracking-[0.18em] text-[#1a1714] transition-colors hover:border-[#1a1714]"
         >
           <ArrowLeft strokeWidth={1.4} className="h-4 w-4" />
@@ -97,10 +98,11 @@ export default function AdminOrderDetailPage() {
   }
 
   return (
-    <div className="px-6 py-10 md:px-12 md:py-16">
+    <div data-testid="admin-order-detail-page" className="px-6 py-10 md:px-12 md:py-16">
       <div className="mb-10">
         <Link
           href="/admin/order"
+          data-testid="admin-back-to-orders-link"
           className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em] text-[#1a1714]/70 transition-colors hover:text-[#1a1714]"
         >
           <ArrowLeft strokeWidth={1.4} className="h-4 w-4" />
@@ -108,10 +110,10 @@ export default function AdminOrderDetailPage() {
         </Link>
         <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="font-serif text-3xl tracking-[-0.03em] md:text-4xl">
+            <h1 data-testid="admin-order-number" className="font-serif text-3xl tracking-[-0.03em] md:text-4xl">
               Order #{order.orderNumber}
             </h1>
-            <p className="mt-2 text-[13px] tracking-[0.02em] text-[#1a1714]/60">
+            <p data-testid="admin-order-date" className="mt-2 text-[13px] tracking-[0.02em] text-[#1a1714]/60">
               Placed on {new Date(order.createdAt).toLocaleDateString('en-US', {
                 month: 'long',
                 day: 'numeric',
@@ -123,6 +125,7 @@ export default function AdminOrderDetailPage() {
           <form onSubmit={handleStatusUpdate} className="flex items-center gap-3">
             <div className="relative">
               <select
+                data-testid="admin-order-status-select"
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
                 className="w-full appearance-none border border-[#1a1714]/10 bg-[#fcfbf8] py-2.5 pl-4 pr-9 text-[13px] outline-none transition-colors focus:border-[#1a1714]"
@@ -136,6 +139,7 @@ export default function AdminOrderDetailPage() {
               <ChevronDown strokeWidth={1.4} className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#1a1714]/50 pointer-events-none" />
             </div>
             <button
+              data-testid="admin-order-status-update-button"
               type="submit"
               disabled={updating || status === order.status}
               className="border border-[#1a1714] bg-[#1a1714] px-5 py-2.5 text-[11px] font-medium uppercase tracking-[0.18em] text-[#fcfbf8] transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-60"
@@ -157,21 +161,21 @@ export default function AdminOrderDetailPage() {
               <div className="grid gap-6 sm:grid-cols-2">
                 <div>
                   <p className="text-[11px] uppercase tracking-[0.16em] text-[#1a1714]/60">Customer</p>
-                  <p className="mt-2 text-[13px] text-[#1a1714]">{order.customerName}</p>
-                  <p className="mt-1 text-[13px] text-[#1a1714]/70">{order.customerEmail}</p>
+                  <p data-testid="admin-customer-name" className="mt-2 text-[13px] text-[#1a1714]">{order.customerName}</p>
+                  <p data-testid="admin-customer-email" className="mt-1 text-[13px] text-[#1a1714]/70">{order.customerEmail}</p>
                 </div>
                 {order.shippingAddress && (
-                  <div>
+                  <div data-testid="admin-shipping-address">
                     <p className="text-[11px] uppercase tracking-[0.16em] text-[#1a1714]/60">Shipping Address</p>
                     <div className="mt-2 space-y-1 text-[13px] text-[#1a1714]/80">
-                      <p>{order.shippingAddress.recipientName}</p>
-                      <p>{order.shippingAddress.street}</p>
-                      <p>
+                      <p data-testid="admin-address-recipient">{order.shippingAddress.recipientName}</p>
+                      <p data-testid="admin-address-street">{order.shippingAddress.street}</p>
+                      <p data-testid="admin-address-city">
                         {order.shippingAddress.city}, {order.shippingAddress.postalCode}
                       </p>
-                      <p>{order.shippingAddress.country}</p>
-                      {order.shippingAddress.phoneNumber && <p>{order.shippingAddress.phoneNumber}</p>}
-                      {order.shippingAddress.email && <p>{order.shippingAddress.email}</p>}
+                      <p data-testid="admin-address-country">{order.shippingAddress.country}</p>
+                      {order.shippingAddress.phoneNumber && <p data-testid="admin-address-phone">{order.shippingAddress.phoneNumber}</p>}
+                      {order.shippingAddress.email && <p data-testid="admin-address-email">{order.shippingAddress.email}</p>}
                     </div>
                   </div>
                 )}
@@ -187,28 +191,28 @@ export default function AdminOrderDetailPage() {
                 {order.items.length} {order.items.length === 1 ? 'item' : 'items'}
               </p>
             </div>
-            <div className="divide-y divide-[#1a1714]/10">
+            <div data-testid="admin-order-items" className="divide-y divide-[#1a1714]/10">
               {order.items.map((item) => (
-                <div key={`${item.productId}-${item.sizeName}`} className="px-6 py-5 md:px-8">
+                <div key={`${item.productId}-${item.sizeName}`} data-testid={`admin-order-item-${item.productId}`} className="px-6 py-5 md:px-8">
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <p className="font-medium text-[#1a1714]">{item.productName}</p>
-                      <p className="mt-1 text-[11px] uppercase tracking-[0.12em] text-[#1a1714]/50">
+                      <p data-testid={`admin-item-name-${item.productId}`} className="font-medium text-[#1a1714]">{item.productName}</p>
+                      <p data-testid={`admin-item-size-${item.productId}`} className="mt-1 text-[11px] uppercase tracking-[0.12em] text-[#1a1714]/50">
                         Size: {item.sizeName}
                       </p>
                     </div>
                     <div className="flex items-center gap-6 text-right text-[13px]">
                       <div>
                         <p className="text-[11px] uppercase tracking-[0.12em] text-[#1a1714]/50">Qty</p>
-                        <p className="mt-0.5 text-[#1a1714]">{item.quantity}</p>
+                        <p data-testid={`admin-item-qty-${item.productId}`} className="mt-0.5 text-[#1a1714]">{item.quantity}</p>
                       </div>
                       <div>
                         <p className="text-[11px] uppercase tracking-[0.12em] text-[#1a1714]/50">Unit Price</p>
-                        <p className="mt-0.5 text-[#1a1714]">${item.unitPrice.toFixed(2)}</p>
+                        <p data-testid={`admin-item-unit-price-${item.productId}`} className="mt-0.5 text-[#1a1714]">${item.unitPrice.toFixed(2)}</p>
                       </div>
                       <div>
                         <p className="text-[11px] uppercase tracking-[0.12em] text-[#1a1714]/50">Total</p>
-                        <p className="mt-0.5 font-medium text-[#1a1714]">${item.totalPrice.toFixed(2)}</p>
+                        <p data-testid={`admin-item-total-${item.productId}`} className="mt-0.5 font-medium text-[#1a1714]">${item.totalPrice.toFixed(2)}</p>
                       </div>
                     </div>
                   </div>
@@ -228,13 +232,13 @@ export default function AdminOrderDetailPage() {
             <div className="px-6 py-6 space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] uppercase tracking-[0.16em] text-[#1a1714]/60">Order Status</span>
-                <span className={`inline-block px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] ${STATUS_STYLES[order.status] ?? 'bg-[#1a1714]/10 text-[#1a1714]'}`}>
+                <span data-testid="admin-order-status-badge" className={`inline-block px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] ${STATUS_STYLES[order.status] ?? 'bg-[#1a1714]/10 text-[#1a1714]'}`}>
                   {order.status}
                 </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-[11px] uppercase tracking-[0.16em] text-[#1a1714]/60">Payment Status</span>
-                <span className={`inline-block px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] ${PAYMENT_STYLES[order.paymentStatus] ?? 'bg-[#1a1714]/10 text-[#1a1714]'}`}>
+                <span data-testid="admin-payment-status-badge" className={`inline-block px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] ${PAYMENT_STYLES[order.paymentStatus] ?? 'bg-[#1a1714]/10 text-[#1a1714]'}`}>
                   {order.paymentStatus}
                 </span>
               </div>
@@ -247,24 +251,24 @@ export default function AdminOrderDetailPage() {
               <div className="border-b border-[#1a1714]/10 px-6 py-5">
                 <h2 className="font-serif text-xl tracking-[-0.02em]">Payment</h2>
               </div>
-              <div className="px-6 py-6 space-y-3 text-[13px]">
+              <div data-testid="admin-payment-section" className="px-6 py-6 space-y-3 text-[13px]">
                 <div className="flex justify-between">
                   <span className="text-[#1a1714]/60">Method</span>
-                  <span className="text-[#1a1714]">{order.payment.paymentMethod}</span>
+                  <span data-testid="admin-payment-method">{order.payment.paymentMethod}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[#1a1714]/60">Amount</span>
-                  <span className="text-[#1a1714]">${order.payment.amount.toFixed(2)}</span>
+                  <span data-testid="admin-payment-amount">${order.payment.amount.toFixed(2)}</span>
                 </div>
                 {order.payment.transactionId && (
                   <div className="flex justify-between">
                     <span className="text-[#1a1714]/60">Transaction ID</span>
-                    <span className="text-[#1a1714]">{order.payment.transactionId}</span>
+                    <span data-testid="admin-payment-transaction">{order.payment.transactionId}</span>
                   </div>
                 )}
                 <div className="flex justify-between">
                   <span className="text-[#1a1714]/60">Date</span>
-                  <span className="text-[#1a1714]">
+                  <span data-testid="admin-payment-date">
                     {new Date(order.payment.createdAt).toLocaleDateString('en-US', {
                       month: 'short',
                       day: 'numeric',
@@ -281,14 +285,14 @@ export default function AdminOrderDetailPage() {
             <div className="border-b border-[#1a1714]/10 px-6 py-5">
               <h2 className="font-serif text-xl tracking-[-0.02em]">Summary</h2>
             </div>
-            <div className="px-6 py-6 space-y-3 text-[13px]">
+            <div data-testid="admin-summary-section" className="px-6 py-6 space-y-3 text-[13px]">
               <div className="flex justify-between">
                 <span className="text-[#1a1714]/60">Items</span>
-                <span className="text-[#1a1714]">{order.itemCount}</span>
+                <span data-testid="admin-items-count">{order.itemCount}</span>
               </div>
               <div className="flex justify-between border-t border-[#1a1714]/10 pt-4 font-medium">
                 <span className="text-[#1a1714]">Total</span>
-                <span className="text-[#1a1714]">${order.totalAmount.toFixed(2)}</span>
+                <span data-testid="admin-total-amount">${order.totalAmount.toFixed(2)}</span>
               </div>
             </div>
           </div>

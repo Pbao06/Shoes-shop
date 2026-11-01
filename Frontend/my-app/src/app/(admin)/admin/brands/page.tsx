@@ -36,7 +36,7 @@ export default function AdminBrandsPage() {
 
   if (loading) {
     return (
-      <div className="px-6 py-10 md:px-12 md:py-16">
+      <div data-testid="admin-brands-loading" className="px-6 py-10 md:px-12 md:py-16">
         <div className="mb-10">
           <div className="h-8 w-32 bg-[#1a1714]/10" />
           <div className="mt-2 h-3 w-64 bg-[#1a1714]/10" />
@@ -54,11 +54,12 @@ export default function AdminBrandsPage() {
 
   if (error) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 py-16">
+      <div data-testid="admin-brands-error" className="flex min-h-[60vh] flex-col items-center justify-center px-6 py-16">
         <p className="font-serif text-2xl text-[#1a1714]">Failed to load brands</p>
         <p className="mt-2 text-[13px] tracking-[0.02em] text-[#1a1714]/60">{error}</p>
         <button
           type="button"
+          data-testid="brands-retry"
           onClick={refetch}
           className="mt-8 flex items-center gap-2 border border-[#1a1714]/10 px-6 py-3 text-[11px] font-medium uppercase tracking-[0.18em] text-[#1a1714] transition-colors hover:border-[#1a1714] hover:text-[#1a1714]"
         >
@@ -70,10 +71,10 @@ export default function AdminBrandsPage() {
   }
 
   return (
-    <div className="px-6 py-10 md:px-12 md:py-16">
+    <div data-testid="admin-brands-page" className="px-6 py-10 md:px-12 md:py-16">
       <div className="mb-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-serif text-3xl tracking-[-0.03em] md:text-4xl">Brands</h1>
+          <h1 data-testid="brands-title" className="font-serif text-3xl tracking-[-0.03em] md:text-4xl">Brands</h1>
           <p className="mt-2 text-[13px] tracking-[0.02em] text-[#1a1714]/60">
             Manage your product brands.
           </p>
@@ -93,6 +94,7 @@ export default function AdminBrandsPage() {
             <div className="relative">
               <Search strokeWidth={1.4} className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#1a1714]/50" />
               <input
+                data-testid="brands-search-input"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -104,7 +106,7 @@ export default function AdminBrandsPage() {
         </div>
 
         {filteredBrands.length === 0 ? (
-          <div className="px-6 py-20 text-center md:px-8">
+          <div data-testid="brands-empty" className="px-6 py-20 text-center md:px-8">
             <Award strokeWidth={1.4} className="mx-auto h-8 w-8 text-[#1a1714]/30" />
             <p className="mt-4 text-[13px] tracking-[0.02em] text-[#1a1714]/60">
               {searchQuery ? 'No brands match your search.' : 'No brands yet.'}
@@ -113,7 +115,7 @@ export default function AdminBrandsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-[13px]">
+            <table data-testid="brands-table" className="w-full text-left text-[13px]">
               <thead>
                 <tr className="border-b border-[#1a1714]/10 text-[11px] uppercase tracking-[0.16em] text-[#1a1714]/60">
                   <th className="px-6 py-4 font-medium md:px-8">Name</th>
@@ -124,25 +126,28 @@ export default function AdminBrandsPage() {
               </thead>
               <tbody className="divide-y divide-[#1a1714]/10">
                 {filteredBrands.map((brand) => (
-                  <tr key={brand.id} className="transition-colors hover:bg-[#1a1714]/[0.02]">
+                  <tr key={brand.id} data-testid={`brand-row-${brand.id}`} className="transition-colors hover:bg-[#1a1714]/[0.02]">
                     <td className="px-6 py-4 md:px-8">
-                      <p className="font-medium text-[#1a1714]">{brand.name}</p>
+                      <p data-testid={`brand-name-${brand.id}`} className="font-medium text-[#1a1714]">{brand.name}</p>
                     </td>
                     <td className="px-4 py-4 text-[#1a1714]/70">
-                      <span className="line-clamp-1">{brand.description || '—'}</span>
+                      <span data-testid={`brand-description-${brand.id}`} className="line-clamp-1">{brand.description || '—'}</span>
                     </td>
                     <td className="px-4 py-4 text-[#1a1714]/70">
-                      {new Date(brand.createdAt).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
+                      <span data-testid={`brand-created-at-${brand.id}`}>
+                        {new Date(brand.createdAt).toLocaleDateString('en-US', {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
+                      </span>
                     </td>
                     <td className="px-4 py-4 md:px-8">
                       <div className="flex items-center gap-1">
                         <BrandFormTrigger brand={brand} />
                         <button
                           type="button"
+                          data-testid={`delete-brand-button-${brand.id}`}
                           onClick={() => setDeleteModal({ open: true, id: brand.id, name: brand.name })}
                           disabled={deletingId === brand.id}
                           className="flex h-8 w-8 items-center justify-center text-[#1a1714]/70 transition-colors hover:text-[#1a1714] disabled:opacity-40"
@@ -162,6 +167,7 @@ export default function AdminBrandsPage() {
 
       {deleteModal && (
         <Modal
+          data-testid="brand-delete-modal"
           isOpen={deleteModal.open}
           onClose={() => setDeleteModal(null)}
           title="Delete Brand?"
@@ -187,6 +193,7 @@ function BrandFormTrigger({ brand }: { brand?: AdminBrand }) {
       {!brand ? (
         <button
           type="button"
+          data-testid="add-brand-button"
           onClick={() => setIsOpen(true)}
           className="inline-flex items-center justify-center gap-2 border border-[#1a1714] bg-[#1a1714] px-6 py-3 text-[11px] font-medium uppercase tracking-[0.18em] text-[#fcfbf8] transition-opacity hover:opacity-80"
         >
@@ -196,6 +203,7 @@ function BrandFormTrigger({ brand }: { brand?: AdminBrand }) {
       ) : (
         <button
           type="button"
+          data-testid={`edit-brand-button-${brand.id}`}
           onClick={() => setIsOpen(true)}
           className="flex h-8 w-8 items-center justify-center text-[#1a1714]/70 transition-colors hover:text-[#1a1714]"
           aria-label="Edit brand"
@@ -280,20 +288,20 @@ function BrandFormModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center">
+    <div data-testid="brand-form-modal" className="fixed inset-0 z-[200] flex items-center justify-center">
       <div
         className="absolute inset-0 bg-[#1a1714]/15 backdrop-blur-sm"
         onClick={onClose}
       />
 
       <div className="relative w-full max-w-[420px] mx-4 bg-[#fcfbf8] border border-[#1a1714]/10 shadow-[0_2px_12px_rgba(26,23,20,0.08)] p-8">
-        <h2 className="font-serif text-3xl tracking-[-0.03em] text-[#1a1714]">
+        <h2 data-testid="brand-form-title" className="font-serif text-3xl tracking-[-0.03em] text-[#1a1714]">
           {isEditing ? 'Edit Brand' : 'New Brand'}
         </h2>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-6">
           {error && (
-            <p className="text-[13px] text-red-600" role="alert">
+            <p data-testid="brand-form-error" className="text-[13px] text-red-600" role="alert">
               {error}
             </p>
           )}
@@ -303,6 +311,7 @@ function BrandFormModal({
               Name <span className="text-red-600">*</span>
             </span>
             <input
+              data-testid="brand-name-input"
               type="text"
               required
               value={name}
@@ -317,6 +326,7 @@ function BrandFormModal({
               Description
             </span>
             <textarea
+              data-testid="brand-description-textarea"
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -327,6 +337,7 @@ function BrandFormModal({
 
           <div className="flex items-center justify-end gap-4 pt-2">
             <button
+              data-testid="brand-form-cancel"
               type="button"
               onClick={onClose}
               className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
@@ -334,6 +345,7 @@ function BrandFormModal({
               Cancel
             </button>
             <button
+              data-testid="brand-form-submit"
               type="submit"
               disabled={saving}
               className="bg-foreground text-background px-6 py-4 text-[10px] uppercase tracking-[0.24em] transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-60"

@@ -34,9 +34,9 @@ export default function AdminCategoriesPage() {
     }
   };
 
-  if (loading) {
+if (loading) {
     return (
-      <div className="px-6 py-10 md:px-12 md:py-16">
+      <div data-testid="admin-categories-loading" className="px-6 py-10 md:px-12 md:py-16">
         <div className="mb-10">
           <div className="h-8 w-32 bg-[#1a1714]/10" />
           <div className="mt-2 h-3 w-64 bg-[#1a1714]/10" />
@@ -52,13 +52,14 @@ export default function AdminCategoriesPage() {
   );
 }
 
-  if (error) {
+if (error) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 py-16">
+      <div data-testid="admin-categories-error" className="flex min-h-[60vh] flex-col items-center justify-center px-6 py-16">
         <p className="font-serif text-2xl text-[#1a1714]">Failed to load categories</p>
         <p className="mt-2 text-[13px] tracking-[0.02em] text-[#1a1714]/60">{error}</p>
         <button
           type="button"
+          data-testid="categories-retry"
           onClick={refetch}
           className="mt-8 flex items-center gap-2 border border-[#1a1714]/10 px-6 py-3 text-[11px] font-medium uppercase tracking-[0.18em] text-[#1a1714] transition-colors hover:border-[#1a1714] hover:text-[#1a1714]"
         >
@@ -97,11 +98,11 @@ export default function AdminCategoriesPage() {
   );
 }
 
-  return (
-    <div className="px-6 py-10 md:px-12 md:py-16">
+return (
+    <div data-testid="admin-categories-page" className="px-6 py-10 md:px-12 md:py-16">
       <div className="mb-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-serif text-3xl tracking-[-0.03em] md:text-4xl">Categories</h1>
+          <h1 data-testid="categories-title" className="font-serif text-3xl tracking-[-0.03em] md:text-4xl">Categories</h1>
           <p className="mt-2 text-[13px] tracking-[0.02em] text-[#1a1714]/60">
             Organize your products with categories.
           </p>
@@ -121,6 +122,7 @@ export default function AdminCategoriesPage() {
             <div className="relative">
               <Search strokeWidth={1.4} className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#1a1714]/50" />
               <input
+                data-testid="categories-search-input"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -132,7 +134,7 @@ export default function AdminCategoriesPage() {
         </div>
 
         {filteredCategories.length === 0 ? (
-          <div className="px-6 py-20 text-center md:px-8">
+          <div data-testid="categories-empty" className="px-6 py-20 text-center md:px-8">
             <FolderTree strokeWidth={1.4} className="mx-auto h-8 w-8 text-[#1a1714]/30" />
             <p className="mt-4 text-[13px] tracking-[0.02em] text-[#1a1714]/60">
               {searchQuery ? 'No categories match your search.' : 'No categories yet.'}
@@ -141,7 +143,7 @@ export default function AdminCategoriesPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-[13px]">
+            <table data-testid="categories-table" className="w-full text-left text-[13px]">
               <thead>
                 <tr className="border-b border-[#1a1714]/10 text-[11px] uppercase tracking-[0.16em] text-[#1a1714]/60">
                   <th className="px-6 py-4 font-medium md:px-8">Name</th>
@@ -153,28 +155,31 @@ export default function AdminCategoriesPage() {
               </thead>
               <tbody className="divide-y divide-[#1a1714]/10">
                 {filteredCategories.map((category) => (
-                  <tr key={category.id} className="transition-colors hover:bg-[#1a1714]/[0.02]">
+                  <tr key={category.id} data-testid={`category-row-${category.id}`} className="transition-colors hover:bg-[#1a1714]/[0.02]">
                     <td className="px-6 py-4 md:px-8">
-                      <p className="font-medium text-[#1a1714]">{category.name}</p>
+                      <p data-testid={`category-name-${category.id}`} className="font-medium text-[#1a1714]">{category.name}</p>
                     </td>
                     <td className="px-4 py-4 text-[#1a1714]/70">
-                      <span className="text-[11px] uppercase tracking-[0.12em]">{category.slug}</span>
+                      <span data-testid={`category-slug-${category.id}`} className="text-[11px] uppercase tracking-[0.12em]">{category.slug}</span>
                     </td>
                     <td className="px-4 py-4 text-[#1a1714]/70">
-                      <span className="line-clamp-1">{category.description || '—'}</span>
+                      <span data-testid={`category-description-${category.id}`} className="line-clamp-1">{category.description || '—'}</span>
                     </td>
                     <td className="px-4 py-4 text-[#1a1714]/70">
-                      {new Date(category.createdAt).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
+                      <span data-testid={`category-created-at-${category.id}`}>
+                        {new Date(category.createdAt).toLocaleDateString('en-US', {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
+                      </span>
                     </td>
                     <td className="px-4 py-4 md:px-8">
                       <div className="flex items-center gap-1">
                         <CategoryFormTrigger category={category} />
                         <button
                           type="button"
+                          data-testid={`delete-category-button-${category.id}`}
                           onClick={() => setDeleteModal({ open: true, id: category.id, name: category.name })}
                           disabled={deletingId === category.id}
                           className="flex h-8 w-8 items-center justify-center text-[#1a1714]/70 transition-colors hover:text-[#1a1714] disabled:opacity-40"
@@ -194,6 +199,7 @@ export default function AdminCategoriesPage() {
 
       {deleteModal && (
         <Modal
+          data-testid="category-delete-modal"
           isOpen={deleteModal.open}
           onClose={() => setDeleteModal(null)}
           title="Delete Category?"
@@ -220,6 +226,7 @@ function CategoryFormTrigger({ category }: { category?: AdminCategory }) {
       {!category ? (
         <button
           type="button"
+          data-testid="add-category-button"
           onClick={() => setIsOpen(true)}
           className="inline-flex items-center justify-center gap-2 border border-[#1a1714] bg-[#1a1714] px-6 py-3 text-[11px] font-medium uppercase tracking-[0.18em] text-[#fcfbf8] transition-opacity hover:opacity-80"
         >
@@ -229,6 +236,7 @@ function CategoryFormTrigger({ category }: { category?: AdminCategory }) {
       ) : (
         <button
           type="button"
+          data-testid={`edit-category-button-${category.id}`}
           onClick={() => setIsOpen(true)}
           className="flex h-8 w-8 items-center justify-center text-[#1a1714]/70 transition-colors hover:text-[#1a1714]"
           aria-label="Edit category"
@@ -314,23 +322,23 @@ function CategoryFormModal({
     }
   };
 
-  if (!isOpen) return null;
+if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center">
+    <div data-testid="category-form-modal" className="fixed inset-0 z-[200] flex items-center justify-center">
       <div
         className="absolute inset-0 bg-[#1a1714]/15 backdrop-blur-sm"
         onClick={onClose}
       />
 
       <div className="relative w-full max-w-[420px] mx-4 bg-[#fcfbf8] border border-[#1a1714]/10 shadow-[0_2px_12px_rgba(26,23,20,0.08)] p-8">
-        <h2 className="font-serif text-3xl tracking-[-0.03em] text-[#1a1714]">
+        <h2 data-testid="category-form-title" className="font-serif text-3xl tracking-[-0.03em] text-[#1a1714]">
           {isEditing ? 'Edit Category' : 'New Category'}
         </h2>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-6">
           {error && (
-            <p className="text-[13px] text-red-600" role="alert">
+            <p data-testid="category-form-error" className="text-[13px] text-red-600" role="alert">
               {error}
             </p>
           )}
@@ -340,6 +348,7 @@ function CategoryFormModal({
               Name <span className="text-red-600">*</span>
             </span>
             <input
+              data-testid="category-name-input"
               type="text"
               required
               value={name}
@@ -354,6 +363,7 @@ function CategoryFormModal({
               Slug
             </span>
             <input
+              data-testid="category-slug-input"
               type="text"
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
@@ -367,6 +377,7 @@ function CategoryFormModal({
               Description
             </span>
             <textarea
+              data-testid="category-description-textarea"
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -377,6 +388,7 @@ function CategoryFormModal({
 
           <div className="flex items-center justify-end gap-4 pt-2">
             <button
+              data-testid="category-form-cancel"
               type="button"
               onClick={onClose}
               className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
@@ -384,6 +396,7 @@ function CategoryFormModal({
               Cancel
             </button>
             <button
+              data-testid="category-form-submit"
               type="submit"
               disabled={saving}
               className="bg-foreground text-background px-6 py-4 text-[10px] uppercase tracking-[0.24em] transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-60"

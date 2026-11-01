@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import {
   LayoutDashboard,
@@ -24,6 +24,7 @@ const NAV_ITEMS = [
 
 export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { logout } = useAuth();
 
   const isActive = (href: string) => {
@@ -35,7 +36,7 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
 
   const handleLogout = () => {
     logout();
-    onNavigate?.();
+    router.push('/login');
   };
 
   return (
