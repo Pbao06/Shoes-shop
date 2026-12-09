@@ -7,6 +7,7 @@ import { useToast } from '@/components/ui/Toast';
 import { FolderTree, Plus, Search, Trash2, Pencil, RefreshCcw } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import type { AdminCategory } from '@/types/admin/products';
+import { validateCategoryForm, type CategoryFormErrors } from '@/libs/adminCategoryValidation';
 
 export default function AdminCategoriesPage() {
   const { categories, loading, error, refetch } = useAdminCategories();
@@ -107,7 +108,7 @@ return (
             Organize your products with categories.
           </p>
         </div>
-<CategoryFormTrigger refetch={refetch} />
+        <CategoryFormTrigger refetch={refetch} categories={categories} />
       </div>
 
       <div className="border border-[#1a1714]/10 bg-[#fcfbf8]">
@@ -139,7 +140,7 @@ return (
             <p className="mt-4 text-[13px] tracking-[0.02em] text-[#1a1714]/60">
               {searchQuery ? 'No categories match your search.' : 'No categories yet.'}
             </p>
-            {!searchQuery && <CategoryFormTrigger />}
+            {!searchQuery && <CategoryFormTrigger refetch={refetch} categories={categories} />}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -176,7 +177,7 @@ return (
                     </td>
                     <td className="px-4 py-4 md:px-8">
                       <div className="flex items-center gap-1">
-                        <CategoryFormTrigger category={category} refetch={refetch} />
+                        <CategoryFormTrigger category={category} refetch={refetch} categories={categories} />
                         <button
                           type="button"
                           data-testid={`delete-category-button-${category.id}`}
@@ -216,7 +217,7 @@ return (
   );
 }
 
-function CategoryFormTrigger({ category, refetch }: { category?: AdminCategory; refetch: () => void }) {
+function CategoryFormTrigger({ category, refetch, categories }: { category?: AdminCategory; refetch: () => void; categories: AdminCategory[] }) {
   const [isOpen, setIsOpen] = useState(false);
   const { showToast } = useToast();
   const isEditing = Boolean(category);
@@ -249,6 +250,7 @@ function CategoryFormTrigger({ category, refetch }: { category?: AdminCategory; 
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
         category={category}
+        categories={categories}
         onSuccess={() => {
           setIsOpen(false);
           refetch();
@@ -263,11 +265,13 @@ function CategoryFormModal({
   isOpen,
   onClose,
   category,
+  categories,
   onSuccess,
 }: {
   isOpen: boolean;
   onClose: () => void;
   category?: AdminCategory;
+  categories: AdminCategory[];
   onSuccess: () => void;
 }) {
   const [name, setName] = useState('');
@@ -275,6 +279,8 @@ function CategoryFormModal({
   const [description, setDescription] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<CategoryFormErrors>({});
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
 
   const isEditing = Boolean(category);
 
@@ -293,12 +299,46 @@ function CategoryFormModal({
     }
   }, [isOpen, category]);
 
+  const validate = (): boolean => {
+    const newErrors = validateCategoryForm({ name, slug, description });
+    setErrors(newErrors);
+    setTouched({
+      name: true,
+      slug: true,
+      description: true,
+    });
+    return !Object.values(newErrors).some((e) => e !== undefined);
+  };
+
+  const handleBlur = (field: string) => {
+    setTouched((prev) => ({ ...prev, [field]: true }));
+    const newErrors = validateCategoryForm({ name, slug, description });
+    setErrors(newErrors);
+  };
+
+  // Client-side duplicate name check (case-insensitive, trimmed).
+  // Ignores the item currently being edited.
+  const isDuplicateName = (value: string): boolean => {
+    const trimmed = value.trim().toLowerCase();
+    if (!trimmed) return false;
+    return categories.some(
+      (c) =>
+        c.id !== (isEditing && category ? category.id : 0) &&
+        c.name.trim().toLowerCase() === trimmed,
+    );
+  };
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
 
-    if (!name.trim()) {
-      setError('Category name is required.');
+    if (!validate()) {
+      return;
+    }
+
+    if (isDuplicateName(name)) {
+      setErrors((prev) => ({ ...prev, name: 'A category with this name already exists.' }));
+      setTouched((prev) => ({ ...prev, name: true }));
       return;
     }
 
@@ -316,14 +356,14 @@ function CategoryFormModal({
         await adminCategoryService.create(payload);
       }
       onSuccess();
-    } catch {
-      setError('Failed to save category. Please try again.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save category. Please try again.');
     } finally {
       setSaving(false);
     }
   };
 
-if (!isOpen) return null;
+  if (!isOpen) return null;
 
   return (
     <div data-testid="category-form-modal" className="fixed inset-0 z-[200] flex items-center justify-center">
@@ -354,9 +394,15 @@ if (!isOpen) return null;
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
+              onBlur={() => handleBlur('name')}
               placeholder="e.g. Shoes"
-              className="mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-transparent py-3 text-[13px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors"
+              className={`mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-transparent py-3 text-[13px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors ${errors.name ? 'border-red-600' : ''}`}
             />
+            {touched.name && errors.name && (
+              <p className="mt-1 text-[12px] text-red-600" role="alert">
+                {errors.name}
+              </p>
+            )}
           </label>
 
           <label className="block">
@@ -368,9 +414,15 @@ if (!isOpen) return null;
               type="text"
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
+              onBlur={() => handleBlur('slug')}
               placeholder="auto-generated from name if left blank"
-              className="mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-transparent py-3 text-[13px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors"
+              className={`mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-transparent py-3 text-[13px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors ${errors.slug ? 'border-red-600' : ''}`}
             />
+            {touched.slug && errors.slug && (
+              <p className="mt-1 text-[12px] text-red-600" role="alert">
+                {errors.slug}
+              </p>
+            )}
           </label>
 
           <label className="block">
@@ -382,9 +434,15 @@ if (!isOpen) return null;
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
+              onBlur={() => handleBlur('description')}
               placeholder="Short description..."
-              className="mt-3 w-full border border-[#1a1714]/10 bg-transparent px-4 py-3 text-[13px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors"
+              className={`mt-3 w-full border border-[#1a1714]/10 bg-transparent px-4 py-3 text-[13px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors ${errors.description ? 'border-red-600' : ''}`}
             />
+            {touched.description && errors.description && (
+              <p className="mt-1 text-[12px] text-red-600" role="alert">
+                {errors.description}
+              </p>
+            )}
           </label>
 
           <div className="flex items-center justify-end gap-4 pt-2">

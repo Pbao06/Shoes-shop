@@ -8,6 +8,7 @@ import { useAdminBrands } from '@/hooks/admin';
 import { useAdminCategories } from '@/hooks/admin';
 import type { CreateAdminProduct } from '@/types/admin/products';
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
+import { validateProductForm, type ProductFormErrors } from '@/libs/adminProductValidation';
 
 export default function AdminCreateProductPage() {
   const router = useRouter();
@@ -24,6 +25,8 @@ export default function AdminCreateProductPage() {
   const [categoryId, setCategoryId] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<ProductFormErrors>({});
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
 
   const [preview, setPreview] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -32,6 +35,48 @@ export default function AdminCreateProductPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const loading = brandsLoading || categoriesLoading;
+
+  const validate = (): boolean => {
+    const newErrors = validateProductForm({
+      name,
+      slug,
+      description,
+      price,
+      salePrice,
+      color,
+      brandId,
+      categoryId,
+      isActive: 'true',
+    });
+    setErrors(newErrors);
+    setTouched({
+      name: true,
+      slug: true,
+      description: true,
+      price: true,
+      salePrice: true,
+      color: true,
+      brandId: true,
+      categoryId: true,
+    });
+    return !Object.values(newErrors).some((e) => e !== undefined);
+  };
+
+  const handleBlur = (field: string) => {
+    setTouched((prev) => ({ ...prev, [field]: true }));
+    const newErrors = validateProductForm({
+      name,
+      slug,
+      description,
+      price,
+      salePrice,
+      color,
+      brandId,
+      categoryId,
+      isActive: 'true',
+    });
+    setErrors(newErrors);
+  };
 
   const handleFileChange = (selected: File | null) => {
     setUploadError(null);
@@ -48,30 +93,7 @@ export default function AdminCreateProductPage() {
     event.preventDefault();
     setError(null);
 
-    if (!name.trim()) {
-      setError('Product name is required.');
-      return;
-    }
-
-    const parsedPrice = Number(price);
-    if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
-      setError('Price must be a valid non-negative number.');
-      return;
-    }
-
-    const parsedSalePrice = salePrice.trim() === '' ? null : Number(salePrice);
-    if (parsedSalePrice !== null && (Number.isNaN(parsedSalePrice) || parsedSalePrice < 0)) {
-      setError('Sale price must be a valid non-negative number.');
-      return;
-    }
-
-    if (!brandId) {
-      setError('Brand is required.');
-      return;
-    }
-
-    if (!categoryId) {
-      setError('Category is required.');
+    if (!validate()) {
       return;
     }
 
@@ -86,6 +108,9 @@ export default function AdminCreateProductPage() {
         return;
       }
     }
+
+    const parsedPrice = Number(price);
+    const parsedSalePrice = salePrice.trim() === '' ? null : Number(salePrice);
 
     const payload: CreateAdminProduct = {
       name: name.trim(),
@@ -116,8 +141,8 @@ export default function AdminCreateProductPage() {
       }
 
       router.push('/admin/products');
-    } catch {
-      // handled by apiClient
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to create product.');
     } finally {
       setIsSubmitting(false);
     }
@@ -168,9 +193,15 @@ export default function AdminCreateProductPage() {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                onBlur={() => handleBlur('name')}
                 placeholder="e.g. Classic Leather Loafer"
-                className="mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-transparent py-3 text-[13px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors"
+                className={`mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-transparent py-3 text-[13px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors ${errors.name ? 'border-red-600' : ''}`}
               />
+              {touched.name && errors.name && (
+                <p className="mt-1 text-[12px] text-red-600" role="alert">
+                  {errors.name}
+                </p>
+              )}
             </label>
 
             <label className="md:col-span-2">
@@ -181,9 +212,15 @@ export default function AdminCreateProductPage() {
                 type="text"
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
+                onBlur={() => handleBlur('slug')}
                 placeholder="auto-generated from name if left blank"
-                className="mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-transparent py-3 text-[13px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors"
+                className={`mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-transparent py-3 text-[13px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors ${errors.slug ? 'border-red-600' : ''}`}
               />
+              {touched.slug && errors.slug && (
+                <p className="mt-1 text-[12px] text-red-600" role="alert">
+                  {errors.slug}
+                </p>
+              )}
             </label>
 
             <label className="md:col-span-2">
@@ -194,9 +231,15 @@ export default function AdminCreateProductPage() {
                 rows={4}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
+                onBlur={() => handleBlur('description')}
                 placeholder="Short product description..."
-                className="mt-3 w-full border border-[#1a1714]/10 bg-transparent px-4 py-3 text-[13px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors"
+                className={`mt-3 w-full border border-[#1a1714]/10 bg-transparent px-4 py-3 text-[13px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors ${errors.description ? 'border-red-600' : ''}`}
               />
+              {touched.description && errors.description && (
+                <p className="mt-1 text-[12px] text-red-600" role="alert">
+                  {errors.description}
+                </p>
+              )}
             </label>
 
             <label>
@@ -210,9 +253,15 @@ export default function AdminCreateProductPage() {
                 step="0.01"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
+                onBlur={() => handleBlur('price')}
                 placeholder="0.00"
-                className="mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-transparent py-3 text-[13px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors"
+                className={`mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-transparent py-3 text-[13px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors ${errors.price ? 'border-red-600' : ''}`}
               />
+              {touched.price && errors.price && (
+                <p className="mt-1 text-[12px] text-red-600" role="alert">
+                  {errors.price}
+                </p>
+              )}
             </label>
 
             <label>
@@ -225,9 +274,15 @@ export default function AdminCreateProductPage() {
                 step="0.01"
                 value={salePrice}
                 onChange={(e) => setSalePrice(e.target.value)}
+                onBlur={() => handleBlur('salePrice')}
                 placeholder="Optional"
-                className="mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-transparent py-3 text-[13px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors"
+                className={`mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-transparent py-3 text-[13px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors ${errors.salePrice ? 'border-red-600' : ''}`}
               />
+              {touched.salePrice && errors.salePrice && (
+                <p className="mt-1 text-[12px] text-red-600" role="alert">
+                  {errors.salePrice}
+                </p>
+              )}
             </label>
 
             <label>
@@ -238,9 +293,15 @@ export default function AdminCreateProductPage() {
                 type="text"
                 value={color}
                 onChange={(e) => setColor(e.target.value)}
+                onBlur={() => handleBlur('color')}
                 placeholder="e.g. Black, Ivory"
-                className="mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-transparent py-3 text-[13px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors"
+                className={`mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-transparent py-3 text-[13px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors ${errors.color ? 'border-red-600' : ''}`}
               />
+              {touched.color && errors.color && (
+                <p className="mt-1 text-[12px] text-red-600" role="alert">
+                  {errors.color}
+                </p>
+              )}
             </label>
 
             <label>
@@ -251,7 +312,8 @@ export default function AdminCreateProductPage() {
                 required
                 value={brandId}
                 onChange={(e) => setBrandId(e.target.value)}
-                className="mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-[#fcfbf8] py-3 text-[13px] text-[#1a1714] focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors"
+                onBlur={() => handleBlur('brandId')}
+                className={`mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-[#fcfbf8] py-3 text-[13px] text-[#1a1714] focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors ${errors.brandId ? 'border-red-600' : ''}`}
               >
                 <option value="">Select brand</option>
                 {brands.map((brand) => (
@@ -260,6 +322,11 @@ export default function AdminCreateProductPage() {
                   </option>
                 ))}
               </select>
+              {touched.brandId && errors.brandId && (
+                <p className="mt-1 text-[12px] text-red-600" role="alert">
+                  {errors.brandId}
+                </p>
+              )}
             </label>
 
             <label className="md:col-span-2">
@@ -270,7 +337,8 @@ export default function AdminCreateProductPage() {
                 required
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
-                className="mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-[#fcfbf8] py-3 text-[13px] text-[#1a1714] focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors"
+                onBlur={() => handleBlur('categoryId')}
+                className={`mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-[#fcfbf8] py-3 text-[13px] text-[#1a1714] focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors ${errors.categoryId ? 'border-red-600' : ''}`}
               >
                 <option value="">Select category</option>
                 {categories.map((category) => (
@@ -279,6 +347,11 @@ export default function AdminCreateProductPage() {
                   </option>
                 ))}
               </select>
+              {touched.categoryId && errors.categoryId && (
+                <p className="mt-1 text-[12px] text-red-600" role="alert">
+                  {errors.categoryId}
+                </p>
+              )}
             </label>
           </div>
 

@@ -7,6 +7,7 @@ import { useToast } from '@/components/ui/Toast';
 import { Award, Plus, Search, Trash2, Pencil, RefreshCcw } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import type { AdminBrand } from '@/types/admin/products';
+import { validateBrandForm, type BrandFormErrors } from '@/libs/adminBrandValidation';
 
 export default function AdminBrandsPage() {
   const { brands, loading, error, refetch } = useAdminBrands();
@@ -79,7 +80,7 @@ export default function AdminBrandsPage() {
             Manage your product brands.
           </p>
         </div>
-<BrandFormTrigger refetch={refetch} />
+        <BrandFormTrigger refetch={refetch} brands={brands} />
       </div>
 
       <div className="border border-[#1a1714]/10 bg-[#fcfbf8]">
@@ -111,7 +112,7 @@ export default function AdminBrandsPage() {
             <p className="mt-4 text-[13px] tracking-[0.02em] text-[#1a1714]/60">
               {searchQuery ? 'No brands match your search.' : 'No brands yet.'}
             </p>
-            {!searchQuery && <BrandFormTrigger />}
+            {!searchQuery && <BrandFormTrigger refetch={refetch} brands={brands} />}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -144,7 +145,7 @@ export default function AdminBrandsPage() {
                     </td>
                     <td className="px-4 py-4 md:px-8">
                       <div className="flex items-center gap-1">
-                        <BrandFormTrigger brand={brand} refetch={refetch} />
+                        <BrandFormTrigger brand={brand} refetch={refetch} brands={brands} />
                         <button
                           type="button"
                           data-testid={`delete-brand-button-${brand.id}`}
@@ -184,7 +185,7 @@ export default function AdminBrandsPage() {
   );
 }
 
-function BrandFormTrigger({ brand, refetch }: { brand?: AdminBrand; refetch: () => void }) {
+function BrandFormTrigger({ brand, refetch, brands }: { brand?: AdminBrand; refetch: () => void; brands: AdminBrand[] }) {
   const [isOpen, setIsOpen] = useState(false);
   const { showToast } = useToast();
 
@@ -216,6 +217,7 @@ function BrandFormTrigger({ brand, refetch }: { brand?: AdminBrand; refetch: () 
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
         brand={brand}
+        brands={brands}
         onSuccess={() => {
           setIsOpen(false);
           refetch();
@@ -230,17 +232,21 @@ function BrandFormModal({
   isOpen,
   onClose,
   brand,
+  brands,
   onSuccess,
 }: {
   isOpen: boolean;
   onClose: () => void;
   brand?: AdminBrand;
+  brands: AdminBrand[];
   onSuccess: () => void;
 }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<BrandFormErrors>({});
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
 
   const isEditing = Boolean(brand);
 
@@ -257,12 +263,45 @@ function BrandFormModal({
     }
   }, [isOpen, brand]);
 
+  const validate = (): boolean => {
+    const newErrors = validateBrandForm({ name, description });
+    setErrors(newErrors);
+    setTouched({
+      name: true,
+      description: true,
+    });
+    return !Object.values(newErrors).some((e) => e !== undefined);
+  };
+
+  const handleBlur = (field: string) => {
+    setTouched((prev) => ({ ...prev, [field]: true }));
+    const newErrors = validateBrandForm({ name, description });
+    setErrors(newErrors);
+  };
+
+  // Client-side duplicate name check (case-insensitive, trimmed).
+  // Ignores the item currently being edited.
+  const isDuplicateName = (value: string): boolean => {
+    const trimmed = value.trim().toLowerCase();
+    if (!trimmed) return false;
+    return brands.some(
+      (b) =>
+        b.id !== (isEditing && brand ? brand.id : 0) &&
+        b.name.trim().toLowerCase() === trimmed,
+    );
+  };
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
 
-    if (!name.trim()) {
-      setError('Brand name is required.');
+    if (!validate()) {
+      return;
+    }
+
+    if (isDuplicateName(name)) {
+      setErrors((prev) => ({ ...prev, name: 'A brand with this name already exists.' }));
+      setTouched((prev) => ({ ...prev, name: true }));
       return;
     }
 
@@ -279,8 +318,8 @@ function BrandFormModal({
         await adminBrandService.create(payload);
       }
       onSuccess();
-    } catch {
-      setError('Failed to save brand. Please try again.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save brand. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -317,9 +356,15 @@ function BrandFormModal({
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
+              onBlur={() => handleBlur('name')}
               placeholder="e.g. Atelier"
-              className="mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-transparent py-3 text-[13px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors"
+              className={`mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-transparent py-3 text-[13px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors ${errors.name ? 'border-red-600' : ''}`}
             />
+            {touched.name && errors.name && (
+              <p className="mt-1 text-[12px] text-red-600" role="alert">
+                {errors.name}
+              </p>
+            )}
           </label>
 
           <label className="block">
@@ -331,9 +376,15 @@ function BrandFormModal({
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
+              onBlur={() => handleBlur('description')}
               placeholder="Short description..."
-              className="mt-3 w-full border border-[#1a1714]/10 bg-transparent px-4 py-3 text-[13px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors"
+              className={`mt-3 w-full border border-[#1a1714]/10 bg-transparent px-4 py-3 text-[13px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors ${errors.description ? 'border-red-600' : ''}`}
             />
+            {touched.description && errors.description && (
+              <p className="mt-1 text-[12px] text-red-600" role="alert">
+                {errors.description}
+              </p>
+            )}
           </label>
 
           <div className="flex items-center justify-end gap-4 pt-2">

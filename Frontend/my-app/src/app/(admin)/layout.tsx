@@ -1,9 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { AdminHeader } from '@/components/admin/AdminHeader';
 import { ToastProvider } from '@/components/ui/Toast';
+import { useAuth } from '@/context/AuthContext';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,9 +15,30 @@ export const dynamic = 'force-dynamic';
  * Provides the admin chrome (sidebar, header, toast provider) once.
  * The per-route admin/layout.tsx now acts as a passthrough to avoid
  * the AdminLayout being nested inside itself.
+ *
+ * Includes a client-side role guard:
+ * - Not logged in → redirect to /login
+ * - Logged in but not admin → redirect to /home
+ * - While auth state is loading, render nothing to avoid a flash of admin UI.
  */
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const router = useRouter();
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return null;
+  }
+
+  if (!user) {
+    router.push('/login');
+    return null;
+  }
+
+  if (user.role !== 'Admin') {
+    router.push('/home');
+    return null;
+  }
 
   return (
     <ToastProvider>

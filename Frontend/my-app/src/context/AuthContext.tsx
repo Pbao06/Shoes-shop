@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
-import { setAccessTokenProvider } from "@/libs/apiClient";
+import { useRouter } from "next/navigation";
+import { setAccessTokenProvider, setUnauthorizedHandler } from "@/libs/apiClient";
 import authService from "@/services/authService";
 import type { LoginRequest, LoginResponse, RegisterRequest, RegisterResponse } from "@/types/auth";
 
@@ -26,6 +27,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const router = useRouter();
+
   useEffect(() => {
     try {
       const storedToken = localStorage.getItem(TOKEN_KEY);
@@ -41,6 +44,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setUser(null);
+      setToken(null);
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+      setAccessTokenProvider(() => null);
+      router.push('/login');
+    });
+  }, [router]);
 
   const login = useCallback(async (payload: LoginRequest): Promise<LoginResponse> => {
     setIsLoading(true);

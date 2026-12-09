@@ -97,6 +97,12 @@ export function setAccessTokenProvider(provider: () => string | null): void {
   tokenProvider = provider;
 }
 
+let onUnauthorized: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: () => void): void {
+  onUnauthorized = handler;
+}
+
 function getAccessToken(): string | null {
   if (tokenProvider) {
     return tokenProvider();
@@ -187,6 +193,10 @@ async function request<T>(
       data,
       `Request failed with status ${response.status}`,
     );
+
+    if ((response.status === 401 || response.status === 403) && path !== '/api/Auth/login') {
+      onUnauthorized?.();
+    }
 
     throw new ApiError(response.status, message, data);
   }

@@ -27,9 +27,45 @@ export function LoginForm({
 }: LoginFormProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+
+  const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  function validate(): boolean {
+    let valid = true;
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setEmailError("Email is required.");
+      valid = false;
+    } else if (!EMAIL_REGEX.test(trimmedEmail)) {
+      setEmailError("Please enter a valid email address.");
+      valid = false;
+    } else {
+      setEmailError(null);
+    }
+
+    if (!password) {
+      setPasswordError("Password is required.");
+      valid = false;
+    } else if (password.length < 6) {
+      setPasswordError("Password must be at least 6 characters.");
+      valid = false;
+    } else {
+      setPasswordError(null);
+    }
+
+    return valid;
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (!validate()) {
+      return;
+    }
+
     void onSubmit({ email, password });
   }
 
@@ -61,10 +97,25 @@ export function LoginForm({
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            onBlur={() => {
+              const trimmed = email.trim();
+              if (!trimmed) {
+                setEmailError("Email is required.");
+              } else if (!EMAIL_REGEX.test(trimmed)) {
+                setEmailError("Please enter a valid email address.");
+              } else {
+                setEmailError(null);
+              }
+            }}
             placeholder="you@example.com"
              data-testid="login-email-input" 
-            className="mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-transparent rounded-none px-0 py-3 text-[15px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors"
+            className={`mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-transparent rounded-none px-0 py-3 text-[15px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors ${emailError ? 'border-red-600' : ''}`}
           />
+          {emailError && (
+            <p className="mt-1 text-[12px] text-red-600" role="alert">
+              {emailError}
+            </p>
+          )}
         </label>
 
         {/* Password + forgot password */}
@@ -86,10 +137,24 @@ export function LoginForm({
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            onBlur={() => {
+              if (!password) {
+                setPasswordError("Password is required.");
+              } else if (password.length < 6) {
+                setPasswordError("Password must be at least 6 characters.");
+              } else {
+                setPasswordError(null);
+              }
+            }}
             placeholder="••••••••"
             data-testid="login-password-input"
-            className="mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-transparent rounded-none px-0 py-3 text-[15px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors"
+            className={`mt-3 w-full border-0 border-b border-[#1a1714]/20 bg-transparent rounded-none px-0 py-3 text-[15px] text-[#1a1714] placeholder:text-[#1a1714]/30 focus:border-[#1a1714] focus:outline-none focus:ring-0 transition-colors ${passwordError ? 'border-red-600' : ''}`}
           />
+          {passwordError && (
+            <p className="mt-1 text-[12px] text-red-600" role="alert">
+              {passwordError}
+            </p>
+          )}
         </div>
         {/* API error */}
         {error && (

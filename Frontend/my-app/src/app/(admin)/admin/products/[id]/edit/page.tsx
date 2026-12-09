@@ -11,6 +11,7 @@ import { useAdminProductImages } from '@/hooks/admin';
 import type { AdminProduct, CreateAdminProduct, AdminProductImage } from '@/types/admin/products';
 import { ArrowLeft, Plus, Trash2, RefreshCcw } from 'lucide-react';
 import { validateProductForm, type ProductFormErrors } from '@/libs/adminProductValidation';
+import Modal from '@/components/ui/Modal';
 
 export default function AdminEditProductPage() {
   const router = useRouter();
@@ -39,6 +40,10 @@ export default function AdminEditProductPage() {
 
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [deleteImageConfirmModal, setDeleteImageConfirmModal] = useState<{
+    open: boolean;
+    imageId: number;
+  } | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -143,8 +148,8 @@ export default function AdminEditProductPage() {
     try {
       await adminProductService.update(productId, payload);
       router.push('/admin/products');
-    } catch {
-      // handled by apiClient
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update product.');
     } finally {
       setSaving(false);
     }
@@ -172,6 +177,15 @@ export default function AdminEditProductPage() {
       setUploadError('Failed to delete image.');
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleConfirmDeleteImage = async () => {
+    if (!deleteImageConfirmModal) return;
+    try {
+      await handleDeleteImage(deleteImageConfirmModal.imageId);
+    } finally {
+      setDeleteImageConfirmModal(null);
     }
   };
 
@@ -518,7 +532,7 @@ export default function AdminEditProductPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDeleteImage(image.id)}
+                      onClick={() => setDeleteImageConfirmModal({ open: true, imageId: image.id })}
                       disabled={uploading}
                       className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#1a1714]/70 transition-colors hover:text-[#1a1714] disabled:opacity-40"
                     >
@@ -531,6 +545,18 @@ export default function AdminEditProductPage() {
           )}
         </div>
       </div>
+
+      {deleteImageConfirmModal && (
+        <Modal
+          isOpen={deleteImageConfirmModal.open}
+          onClose={() => setDeleteImageConfirmModal(null)}
+          title="Delete Image?"
+          message="Are you sure you want to delete this image? This action cannot be undone."
+          primaryLabel="Delete"
+          secondaryLabel="Cancel"
+          onPrimary={handleConfirmDeleteImage}
+        />
+      )}
     </div>
   );
 }

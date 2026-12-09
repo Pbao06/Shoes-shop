@@ -7,6 +7,7 @@ import { useAdminOrder } from '@/hooks/admin';
 import { adminOrderService } from '@/services/admin';
 import { useToast } from '@/components/ui/Toast';
 import { ArrowLeft, RefreshCcw, ChevronDown } from 'lucide-react';
+import Modal from '@/components/ui/Modal';
 import type { AdminOrderDetail, AdminOrderStatus } from '@/types/admin/orders';
 
 const STATUS_OPTIONS: AdminOrderStatus[] = [
@@ -41,6 +42,11 @@ export default function AdminOrderDetailPage() {
 
   const [updating, setUpdating] = useState(false);
   const [status, setStatus] = useState<string>('');
+  const [statusChangeModal, setStatusChangeModal] = useState<{
+    open: boolean;
+    orderId: number;
+    newStatus: string;
+  } | null>(null);
 
   useEffect(() => {
     if (order) {
@@ -52,15 +58,28 @@ export default function AdminOrderDetailPage() {
     event.preventDefault();
     if (!order || status === order.status) return;
 
+    setStatusChangeModal({
+      open: true,
+      orderId: order.id,
+      newStatus: status,
+    });
+  };
+
+  const handleConfirmStatusChange = async () => {
+    if (!statusChangeModal) return;
+
     setUpdating(true);
     try {
-      await adminOrderService.updateStatus(order.id, { status });
+      await adminOrderService.updateStatus(statusChangeModal.orderId, {
+        status: statusChangeModal.newStatus,
+      });
       refetch();
       showToast('Order status updated successfully');
     } catch {
       showToast('Failed to update order status.', 'error');
     } finally {
       setUpdating(false);
+      setStatusChangeModal(null);
     }
   };
 
@@ -296,8 +315,20 @@ export default function AdminOrderDetailPage() {
               </div>
             </div>
           </div>
-        </aside>
+          </aside>
+
+          {statusChangeModal && (
+            <Modal
+              isOpen={statusChangeModal.open}
+              onClose={() => setStatusChangeModal(null)}
+              title="Change Order Status?"
+              message={`Are you sure you want to change the status to "${statusChangeModal.newStatus}"? This action cannot be undone.`}
+              primaryLabel={updating ? 'Updating...' : 'Change Status'}
+              secondaryLabel="Cancel"
+              onPrimary={handleConfirmStatusChange}
+            />
+          )}
+        </div>
       </div>
-    </div>
   );
 }

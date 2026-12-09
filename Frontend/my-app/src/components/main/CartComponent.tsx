@@ -3,9 +3,11 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useState } from 'react'
 import { useCartApi } from "@/hooks/useCartApi"
 import { useAuth } from "@/context/AuthContext"
 import { useModal } from "@/context/ModalContext"
+import Modal from '@/components/ui/Modal'
 
 const formatPrice = (price: number) => `$${price.toLocaleString('en-US')}`
 
@@ -21,6 +23,20 @@ export default function CartPage({ userId = DEFAULT_USER_ID }: CartPageProps) {
   const { user } = useAuth()
   const { openModal } = useModal()
   const shipping = 0
+  const [removeConfirmModal, setRemoveConfirmModal] = useState<{
+    open: boolean;
+    itemId: number;
+    itemName: string;
+  } | null>(null);
+
+  const handleConfirmRemove = async () => {
+    if (!removeConfirmModal) return;
+    try {
+      await removeItem(removeConfirmModal.itemId);
+    } finally {
+      setRemoveConfirmModal(null);
+    }
+  };
 
   if (loading && items.length === 0) {
     return (
@@ -93,7 +109,7 @@ export default function CartPage({ userId = DEFAULT_USER_ID }: CartPageProps) {
                           <span className="w-8 text-center text-xs" aria-live="polite">{item.quantity}</span>
                           <button type="button" onClick={() => updateItem(item.id, item.quantity + 1)} className="h-9 w-9 text-lg text-muted-foreground transition-colors hover:text-foreground" aria-label={`Increase ${item.name} quantity`}>+</button>
                         </div>
-                        <button type="button" onClick={() => removeItem(item.id)} className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">Remove</button>
+                        <button type="button" onClick={() => setRemoveConfirmModal({ open: true, itemId: item.id, itemName: item.name })} className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">Remove</button>
                       </div>
                     </div>
                   </article>
@@ -129,6 +145,18 @@ export default function CartPage({ userId = DEFAULT_USER_ID }: CartPageProps) {
               </button>
               <Link href="/shop" className="mt-7 block text-center text-[10px] uppercase tracking-[0.2em] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">Continue Shopping</Link>
             </aside>
+
+            {removeConfirmModal && (
+              <Modal
+                isOpen={removeConfirmModal.open}
+                onClose={() => setRemoveConfirmModal(null)}
+                title="Remove Item?"
+                message={`Are you sure you want to remove "${removeConfirmModal.itemName}" from your cart?`}
+                primaryLabel="Remove"
+                secondaryLabel="Cancel"
+                onPrimary={handleConfirmRemove}
+              />
+            )}
           </div>
         ) : (
           <div className="flex min-h-[360px] flex-col items-center justify-center border-b border-border text-center">
