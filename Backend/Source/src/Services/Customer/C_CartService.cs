@@ -16,12 +16,12 @@ public class C_CartService : IC_CartService
         _context = context;
     }
 
-    public async Task<CartDto> GetCartAsync(int userId)
+    public async Task<CartDto> GetCartAsync(int authenticatedUserId)
     {
         // Kiểm tra user đã có Cart chưa
         var cart = await _context.Carts
             .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.UserId == userId);
+            .FirstOrDefaultAsync(c => c.UserId == authenticatedUserId);
 
         // Chưa có giỏ hàng -> trả về giỏ rỗng
         if (cart == null)
@@ -38,7 +38,7 @@ public class C_CartService : IC_CartService
         return await BuildCartDtoAsync(cart.Id);
     }
 
-    public async Task<CartDto> AddToCartAsync(int userId, AddToCartDto dto)
+    public async Task<CartDto> AddToCartAsync(int authenticatedUserId, AddToCartDto dto)
     {
         // Validate dữ liệu đầu vào
         if (dto.Quantity <= 0)
@@ -60,7 +60,7 @@ public class C_CartService : IC_CartService
             throw new ValidationError("Số lượng vượt quá tồn kho hiện có");
 
         // 1. GetOrCreateCart: Kiểm tra user đã có Cart chưa, nếu chưa thì tạo mới
-        var cart = await GetOrCreateCartAsync(userId);
+        var cart = await GetOrCreateCartAsync(authenticatedUserId);
 
         // 2. Kiểm tra trong giỏ đã có ProductVariantId này chưa
         var existingItem = await _context.CartItems
@@ -100,13 +100,13 @@ public class C_CartService : IC_CartService
         return await BuildCartDtoAsync(cart.Id);
     }
 
-    public async Task<CartDto> UpdateItemAsync(int userId, int cartItemId, int quantity)
+    public async Task<CartDto> UpdateItemAsync(int authenticatedUserId, int cartItemId, int quantity)
     {
         // Validate dữ liệu đầu vào 
 
         // Kiểm tra user có Cart không
         var cart = await _context.Carts
-            .FirstOrDefaultAsync(c => c.UserId == userId);
+            .FirstOrDefaultAsync(c => c.UserId == authenticatedUserId);
 
         if (cart == null)
             throw new NotFoundError("Không tìm thấy giỏ hàng");
@@ -140,11 +140,11 @@ public class C_CartService : IC_CartService
         return await BuildCartDtoAsync(cart.Id);
     }
 
-    public async Task RemoveItemAsync(int userId, int cartItemId)
+    public async Task RemoveItemAsync(int authenticatedUserId, int cartItemId)
     {
         // Kiểm tra user có Cart không
         var cart = await _context.Carts
-            .FirstOrDefaultAsync(c => c.UserId == userId);
+            .FirstOrDefaultAsync(c => c.UserId == authenticatedUserId);
 
         if (cart == null)
             throw new NotFoundError("Không tìm thấy giỏ hàng");
@@ -165,11 +165,11 @@ public class C_CartService : IC_CartService
         await _context.SaveChangesAsync();
     }
 
-    public async Task ClearCartAsync(int userId)
+    public async Task ClearCartAsync(int authenticatedUserId)
     {
         // Kiểm tra user có Cart không
         var cart = await _context.Carts
-            .FirstOrDefaultAsync(c => c.UserId == userId);
+            .FirstOrDefaultAsync(c => c.UserId == authenticatedUserId);
 
         if (cart == null)
             return;
@@ -190,16 +190,16 @@ public class C_CartService : IC_CartService
         await _context.SaveChangesAsync();
     }
 
-    private async Task<Cart> GetOrCreateCartAsync(int userId)
+    private async Task<Cart> GetOrCreateCartAsync(int authenticatedUserId)
     {
         var cart = await _context.Carts
-            .FirstOrDefaultAsync(c => c.UserId == userId);
+            .FirstOrDefaultAsync(c => c.UserId == authenticatedUserId);
 
         if (cart == null)
         {
             cart = new Cart
             {
-                UserId = userId,
+                UserId = authenticatedUserId,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };

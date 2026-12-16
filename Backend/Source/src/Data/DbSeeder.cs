@@ -8,12 +8,15 @@ using src.Models;
 namespace src.Data;
 
 /// <summary>
-/// Tự động thêm dữ liệu mẫu (Brand, Category, Size, Product, Variant, Image)
-/// khi ứng dụng khởi chạy. Bỏ qua hoàn toàn nếu database đã có sản phẩm.
+/// Seeds development and test identities and sample catalog data only.
+/// Sample catalog data is added only when the product table is empty.
 /// </summary>
 public static class DbSeeder
 {
-    public static async Task SeedAsync(ApplicationDbContext context, RoleManager<IdentityRole<int>> roleManager, UserManager<User> userManager)
+    public static async Task SeedDevelopmentDataAsync(
+        ApplicationDbContext context,
+        RoleManager<IdentityRole<int>> roleManager,
+        UserManager<User> userManager)
     {
         // 0. Đảm bảo có Role Admin và Admin user (luôn chạy, không phụ thuộc vào product seed)
         if (!await roleManager.RoleExistsAsync("Admin"))

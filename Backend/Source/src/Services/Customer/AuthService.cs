@@ -111,17 +111,26 @@ public class AuthService : IAuthService
             claims.Add(new Claim(ClaimTypes.Role, role));
         }
 
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"] ?? "default-secret-key"));
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(GetRequiredJwtSetting("Jwt:Key")));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
         var token = new JwtSecurityToken(
-            issuer: _configuration["Jwt:Issuer"],
-            audience: _configuration["Jwt:Audience"],
+            issuer: GetRequiredJwtSetting("Jwt:Issuer"),
+            audience: GetRequiredJwtSetting("Jwt:Audience"),
             claims: claims,
             expires: DateTime.UtcNow.AddHours(1),
             signingCredentials: creds);
 
         return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
+    private string GetRequiredJwtSetting(string settingName)
+    {
+        var value = _configuration[settingName];
+        if (string.IsNullOrWhiteSpace(value))
+            throw new InvalidOperationException($"Required JWT configuration '{settingName}' is missing.");
+
+        return value;
     }
 
     public string GenerateRefreshToken()

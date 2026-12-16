@@ -26,7 +26,7 @@ public class C_OrderService : IC_OrderService
     /// Tạo đơn hàng mới từ giỏ hàng của người dùng.
     /// Sử dụng EF Core Transaction để đảm bảo toàn vẹn dữ liệu.
     /// </summary>
-    public async Task<OrderDto> CreateOrderAsync(int userId, CheckoutDto dto)
+    public async Task<OrderDto> CreateOrderAsync(int authenticatedUserId, CheckoutDto dto)
     {
         // ====== 1. Mở transaction ======
         // Mọi thao tác (kiểm tra giỏ, trừ kho, lưu đơn, xóa giỏ) đều nằm trong 1 transaction.
@@ -39,7 +39,7 @@ public class C_OrderService : IC_OrderService
             var cart = await _context.Carts
                 .Include(c => c.CartItems)
                     .ThenInclude(ci => ci.ProductVariant)
-                .FirstOrDefaultAsync(c => c.UserId == userId);
+                .FirstOrDefaultAsync(c => c.UserId == authenticatedUserId);
 
             // Giỏ hàng không tồn tại hoặc không có sản phẩm => báo lỗi
             if (cart == null || cart.CartItems.Count == 0)
@@ -54,7 +54,7 @@ public class C_OrderService : IC_OrderService
             {
                 // Lấy địa chỉ có sẵn và kiểm tra quyền sở hữu
                 address = await _context.Addresses
-                    .FirstOrDefaultAsync(a => a.Id == dto.AddressId.Value && a.UserId == userId);
+                    .FirstOrDefaultAsync(a => a.Id == dto.AddressId.Value && a.UserId == authenticatedUserId);
 
                 if (address == null)
                     throw new NotFoundError("Không tìm thấy địa chỉ giao hàng");
@@ -76,7 +76,7 @@ public class C_OrderService : IC_OrderService
 
                 address = new Address
                 {
-                    UserId = userId,
+                    UserId = authenticatedUserId,
                     RecipientName = recipientName,
                     PhoneNumber = phoneNumber,
                     Street = street,
@@ -96,7 +96,7 @@ public class C_OrderService : IC_OrderService
             // ====== 4. Tạo Order (Header) ======
             var order = new Order
             {
-                UserId = userId,
+                UserId = authenticatedUserId,
                 AddressId = address.Id,
                 OrderNumber = GenerateOrderNumber(),
                 Subtotal = 0,
@@ -182,7 +182,7 @@ public class C_OrderService : IC_OrderService
             await transaction.CommitAsync();
 
             // Trả về DTO cho client
-            return await GetOrderByIdAsync(order.Id, userId);
+            return await GetOrderByIdAsync(order.Id, authenticatedUserId);
         }
         catch
         {
@@ -195,7 +195,7 @@ public class C_OrderService : IC_OrderService
     /// <summary>
     /// Lấy chi tiết một đơn hàng theo ID, chỉ trả về nếu đơn hàng thuộc về user đó.
     /// </summary>
-    public async Task<OrderDto> GetOrderByIdAsync(int orderId, int userId)
+    public async Task<OrderDto> GetOrderByIdAsync(int orderId, int authenticatedUserId)
     {
         var order = await _context.Orders
             .AsNoTracking()
@@ -206,7 +206,7 @@ public class C_OrderService : IC_OrderService
                 .Include(o => o.OrderItems)
                     .ThenInclude(oi => oi.ProductVariant)
                         .ThenInclude(v => v!.Size)
-                .FirstOrDefaultAsync(o => o.Id == orderId && o.UserId == userId);
+                .FirstOrDefaultAsync(o => o.Id == orderId && o.UserId == authenticatedUserId);
 
         if (order == null)
             throw new NotFoundError("Không tìm thấy đơn hàng");
@@ -217,11 +217,11 @@ public class C_OrderService : IC_OrderService
     /// <summary>
     /// Lấy danh sách tất cả đơn hàng của một người dùng.
     /// </summary>
-    public async Task<List<OrderDto>> GetOrdersByUserAsync(int userId)
+    public async Task<List<OrderDto>> GetOrdersByUserAsync(int authenticatedUserId)
     {
         var orders = await _context.Orders
             .AsNoTracking()
-            .Where(o => o.UserId == userId)
+            .Where(o => o.UserId == authenticatedUserId)
             .Include(o => o.Address)
                 .Include(o => o.OrderItems)
                     .ThenInclude(oi => oi.Product)
@@ -239,7 +239,7 @@ public class C_OrderService : IC_OrderService
     /// Hủy đơn hàng nếu đơn hàng chưa được giao (Status == "Pending" hoặc "Processing").
     /// Khi hủy, tồn kho của từng ProductVariant được hoàn lại.
     /// </summary>
-    public async Task<OrderDto> CancelOrderAsync(int orderId, int userId)
+    public async Task<OrderDto> CancelOrderAsync(int orderId, int authenticatedUserId)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync();
 
@@ -248,7 +248,7 @@ public class C_OrderService : IC_OrderService
             // Lấy đơn hàng kèm OrderItems để biết cần hoàn lại tồn kho những gì
             var order = await _context.Orders
                 .Include(o => o.OrderItems)
-                .FirstOrDefaultAsync(o => o.Id == orderId && o.UserId == userId);
+                .FirstOrDefaultAsync(o => o.Id == orderId && o.UserId == authenticatedUserId);
 
             if (order == null)
                 throw new NotFoundError("Không tìm thấy đơn hàng");
@@ -283,7 +283,7 @@ public class C_OrderService : IC_OrderService
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
 
-            return await GetOrderByIdAsync(order.Id, userId);
+            return await GetOrderByIdAsync(order.Id, authenticatedUserId);
         }
         catch
         {

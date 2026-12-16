@@ -14,6 +14,21 @@ using src.Services.Interface;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
+var databaseInitialization = DatabaseInitializationPlan.Create(
+    builder.Configuration,
+    builder.Environment);
+
+var jwtKey = builder.Configuration["Jwt:Key"];
+var jwtIssuer = builder.Configuration["Jwt:Issuer"];
+var jwtAudience = builder.Configuration["Jwt:Audience"];
+if (string.IsNullOrWhiteSpace(jwtKey)
+    || Encoding.UTF8.GetByteCount(jwtKey) < 32
+    || string.IsNullOrWhiteSpace(jwtIssuer)
+    || string.IsNullOrWhiteSpace(jwtAudience))
+{
+    throw new InvalidOperationException(
+        "JWT configuration is invalid. Configure Jwt:Key (at least 32 UTF-8 bytes), Jwt:Issuer, and Jwt:Audience.");
+}
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -69,12 +84,9 @@ builder.Services.AddIdentity<User, IdentityRole<int>>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
-// Chuỗi kết nối chuẩn cho Aiven (giữ nguyên SslMode=Required)
-var connectionString = "Server=todoapp-mysql-phangia223-d258.l.aivencloud.com;Port=20483;Database=Shoes;Uid=avnadmin;Pwd=AVNS_s_UdKoxSIQUY-qsHeyI;SslMode=Required;AllowPublicKeyRetrieval=True;Pooling=false;";
-
 // FIX 1: Ép cứng phiên bản MySQL 8.0 thay vì dùng AutoDetect (Tránh lỗi bắt tay 0x0A / 0x0B)
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseMySql(connectionString, ServerVersion.Parse("8.0.30-mysql")));
+    options.UseMySql(databaseInitialization.ConnectionString, ServerVersion.Parse("8.0.30-mysql")));
 
 builder.Services.AddAuthentication(options =>
 {
@@ -89,9 +101,9 @@ builder.Services.AddAuthentication(options =>
         ValidateAudience = true,
         ValidateLifetime = true,
         ValidateIssuerSigningKey = true,
-        ValidIssuer = builder.Configuration["Jwt:Issuer"],
-        ValidAudience = builder.Configuration["Jwt:Audience"],
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"] ?? "default-secret-key"))
+        ValidIssuer = jwtIssuer,
+        ValidAudience = jwtAudience,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
     };
 });
 
@@ -128,19 +140,28 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
-// FIX 2: Mở comment để tự động tạo bảng trong Database khi deploy lên Render
 using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    // 1. Xóa toàn bộ database cũ (CHỈ DÙNG KHI DEVELOPMENT)
-    context.Database.EnsureDeleted();
-    // Áp dụng các file Migration để tạo bảng (AspNetUsers, Products...)
-    context.Database.Migrate(); 
-    
-   // Nếu bạn muốn chạy data mẫu (Seed) thì mở comment 3 dòng dưới này ra
-    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<int>>>();
-    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
-    await DbSeeder.SeedAsync(context, roleManager, userManager);
+
+    if (app.Environment.IsProduction())
+    {
+        context.Database.Migrate();
+    }
+    else
+    {
+        if (databaseInitialization.ResetOnStartup)
+            context.Database.EnsureDeleted();
+
+        context.Database.Migrate();
+
+        if (databaseInitialization.SeedSampleData)
+        {
+            var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<int>>>();
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+            await DbSeeder.SeedDevelopmentDataAsync(context, roleManager, userManager);
+        }
+    }
 }
 
 app.Run();
