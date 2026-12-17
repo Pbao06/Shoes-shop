@@ -42,12 +42,14 @@ public sealed record DatabaseInitializationPlan(
             throw new InvalidOperationException(
                 $"ConnectionStrings:{connectionStringName} must be configured for the {environment.EnvironmentName} environment.");
 
-        if (isNonProduction)
+        if (isDevelopment || isTesting)
         {
-            ValidateLocalTarget(
+            ValidateEnvironmentTarget(
                 configuration,
                 environment.EnvironmentName,
                 connectionString,
+                isDevelopment,
+                isTesting,
                 resetOnStartup);
         }
 
@@ -57,20 +59,31 @@ public sealed record DatabaseInitializationPlan(
             seedSampleData);
     }
 
-    private static void ValidateLocalTarget(
+    private static void ValidateEnvironmentTarget(
         IConfiguration configuration,
         string environmentName,
         string connectionString,
+        bool isDevelopment,
+        bool isTesting,
         bool resetOnStartup)
     {
         var connection = new MySqlConnectionStringBuilder(connectionString);
         var expectedSuffix = environmentName.Equals("Development", StringComparison.OrdinalIgnoreCase)
             ? "_dev"
             : "_test";
+        var isLoopback = IsLoopbackHost(connection.Server);
 
-        if (!IsLoopbackHost(connection.Server))
+        if (isDevelopment && !isLoopback)
             throw new InvalidOperationException(
-                $"{environmentName} must use a local MySQL host before database initialization.");
+                "Development must use a local MySQL host before database initialization.");
+
+        if (isTesting
+            && !isLoopback
+            && !configuration.GetValue<bool>("Database:AllowRemoteTesting"))
+        {
+            throw new InvalidOperationException(
+                "Testing must use a local MySQL host unless Database:AllowRemoteTesting is explicitly enabled.");
+        }
 
         if (string.IsNullOrWhiteSpace(connection.Database)
             || !connection.Database.EndsWith(expectedSuffix, StringComparison.OrdinalIgnoreCase))
@@ -81,6 +94,14 @@ public sealed record DatabaseInitializationPlan(
 
         if (!resetOnStartup)
             return;
+
+        if (!isLoopback
+            && (!isTesting
+                || !configuration.GetValue<bool>("Database:ResetTarget:AllowRemote")))
+        {
+            throw new InvalidOperationException(
+                "Remote database reset is allowed only in Testing when Database:ResetTarget:AllowRemote is explicitly enabled.");
+        }
 
         var resetTargetHost = configuration["Database:ResetTarget:Host"];
         var resetTargetName = configuration["Database:ResetTarget:Name"];

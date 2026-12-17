@@ -92,12 +92,14 @@ Các loại lỗi tùy chỉnh (`Middleware/FatherError.cs`):
 
 `Data/DbSeeder.cs` chỉ chạy trong môi trường **Development** hoặc **Testing** khi `Database:SeedSampleData=true`. Nó tạo dữ liệu identity phục vụ QA và thêm đúng 4 sản phẩm mẫu khi bảng Products đang trống. Production không chạy seeder.
 
-`context.Database.Migrate()` chạy ở mọi môi trường để áp dụng EF Core migrations. Database chỉ bị xóa trong Development/Testing khi có opt-in rõ ràng `Database:ResetOnStartup=true`. Khi reset được bật, ứng dụng cũng yêu cầu:
+`context.Database.Migrate()` chạy ở mọi môi trường để áp dụng EF Core migrations. Production từ chối cấu hình reset hoặc seed và không gọi `EnsureDeleted()` hay seeder. Development và Testing vẫn hỗ trợ reset có opt-in: database bị xóa khi `Database:ResetOnStartup=true`. Khi reset được bật, ứng dụng cũng yêu cầu:
 - `Database:SeedSampleData=true`.
-- Connection string dùng host loopback (`localhost`, `127.0.0.1`, hoặc `::1`) và tên database có hậu tố `_dev` trong Development hoặc `_test` trong Testing.
+- Development phải dùng host loopback (`localhost`, `127.0.0.1`, hoặc `::1`). Testing chỉ được dùng host từ xa khi `Database:AllowRemoteTesting=true`.
+- Tên database phải có hậu tố `_dev` trong Development hoặc `_test` trong Testing.
 - `Database:ResetTarget:Host`, `Database:ResetTarget:Port`, và `Database:ResetTarget:Name` khớp chính xác với host, port, và database đã cấu hình.
+- Reset trên Testing host từ xa cần thêm `Database:ResetTarget:AllowRemote=true`; tùy chọn này chỉ được chấp nhận trong môi trường Testing.
 
-Nếu cấu hình reset không an toàn hoặc không nhất quán, ứng dụng dừng trước khi kết nối database hoặc gọi `EnsureDeleted()`. Production luôn từ chối cấu hình reset/seeding và chỉ chạy migrations.
+Nếu cấu hình reset không an toàn hoặc không nhất quán, ứng dụng dừng trước khi gọi `EnsureDeleted()`. Reset trên Testing host từ xa sẽ xóa toàn bộ database đã cấu hình mỗi lần ứng dụng khởi động trong khi cờ reset còn bật. Sau một lần reset, hãy tắt `Database:ResetOnStartup`; để false trong các lần deploy Render thông thường.
 
 Mỗi môi trường phải có connection string riêng, cung cấp qua environment variables hoặc secret store; không commit connection string có credentials:
 
@@ -107,7 +109,7 @@ Mỗi môi trường phải có connection string riêng, cung cấp qua environ
 | Testing | `ConnectionStrings__Testing` | `shoes_test` |
 | Production | `ConnectionStrings__Production` | Tên database production |
 
-Development và Testing có thể bật `Database__ResetOnStartup=true` khi chạy QA trên database disposable phù hợp. Khi reset bật, đặt thêm `Database__ResetTarget__Host`, `Database__ResetTarget__Port`, và `Database__ResetTarget__Name`; không dùng thông tin kết nối Production. Mặc định reset tắt. Nếu không bật reset, migrations và seeding Development/Testing không xóa dữ liệu hiện có.
+Development và Testing có thể bật `Database__ResetOnStartup=true` khi chạy QA trên database disposable phù hợp. Với database Testing từ xa trên Render, đặt `Database__AllowRemoteTesting=true`. Để reset database Testing từ xa có chủ ý, đặt thêm `Database__ResetTarget__AllowRemote=true` cùng với `Database__ResetTarget__Host`, `Database__ResetTarget__Port`, và `Database__ResetTarget__Name` khớp chính xác với connection string; không dùng thông tin kết nối Production. Mặc định reset tắt. Nếu không bật reset, migrations và seeding Development/Testing không xóa dữ liệu hiện có.
 
 **Tài khoản Admin (luôn được tạo):**
 | Trường | Giá trị |
